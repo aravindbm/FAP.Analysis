@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comprehensive FAP Data Entry Form</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .section-header { background-color: #e0e7ff; padding: 0.5rem; border-radius: 0.25rem; font-weight: 600; font-size: 0.875rem; color: #3730a3; margin-top: 1rem; margin-bottom: 0.5rem; }
+        .input-row { display: grid; grid-template-columns: 2fr 1fr; gap: 0.5rem; align-items: center; font-size: 0.75rem; margin-bottom: 0.25rem; }
+        .input-row input { border: 1px solid #d1d5db; padding: 0.25rem; border-radius: 0.25rem; width: 100%; text-align: center; }
+    </style>
+</head>
+<body class="bg-slate-100 p-4 md:p-8 font-sans text-gray-800">
+    <div class="max-w-7xl mx-auto bg-white p-6 md:p-8 rounded-xl shadow-lg">
+        <h1 class="text-3xl font-bold mb-2 text-indigo-700 border-b pb-4">Family Adoption Programme (FAP) Data Entry</h1>
+        
+        <form id="fapForm" class="mt-6 space-y-8">
+            <div class="bg-indigo-50 p-6 rounded-lg border border-indigo-100">
+                <h2 class="text-xl font-semibold mb-4 text-indigo-800">Student Details</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div><label class="block text-sm font-medium">Student Name</label><input type="text" id="studentName" required class="mt-1 w-full border border-gray-300 p-2 rounded"></div>
+                    <div><label class="block text-sm font-medium">Roll Number</label><input type="text" id="rollNumber" required class="mt-1 w-full border border-gray-300 p-2 rounded"></div>
+                    <div><label class="block text-sm font-medium">Allotted Area</label><input type="text" id="area" required class="mt-1 w-full border border-gray-300 p-2 rounded"></div>
+                </div>
+            </div>
+
+            <div id="familiesContainer" class="space-y-12"></div>
+
+            <button type="submit" id="submitBtn" class="w-full bg-indigo-600 text-white font-bold py-4 rounded-lg text-lg hover:bg-indigo-700 transition shadow-md sticky bottom-4 z-50">
+                Submit Comprehensive Data for All 5 Families
+            </button>
+        </form>
+    </div>
+
+    <script>
+        // --- PUT YOUR GOOGLE APPS SCRIPT WEB APP URL HERE ---
+        const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzwX6fi1F_pzW4rl3Sk5gUKyZfMyfKtICG513pmqY_dulutmA_vvbzFIiOl8mL52xvs/exec";
+        
+        const ageGroups = ["< 1 year", "1-5 years", "6-14 years", "15-45 years", "46-60 years", "> 60 years"];
+        const familyTypes = ["Nuclear", "Joint", "Three generation"];
+        const sesTypes = ["Upper class", "Upper middle class", "Middle class", "Lower middle class", "Lower class"];
+        
+        const container = document.getElementById("familiesContainer");
+
+        for (let i = 1; i <= 5; i++) {
+            let ageInputsHTML = ageGroups.map((group, index) => `
+                <div class="grid grid-cols-3 gap-2 items-center text-xs mb-1">
+                    <div class="text-gray-600">${group}</div>
+                    <input type="number" min="0" value="0" id="fam${i}_m_${index}" class="border p-1 rounded w-full text-center">
+                    <input type="number" min="0" value="0" id="fam${i}_f_${index}" class="border p-1 rounded w-full text-center">
+                </div>
+            `).join('');
+
+            container.innerHTML += `
+                <div class="border-2 border-indigo-100 rounded-lg p-4 md:p-6 bg-white shadow-sm relative">
+                    <div class="absolute -top-4 left-4 bg-indigo-600 text-white px-4 py-1 rounded-full font-bold shadow">Family ${i}</div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4 mt-2">
+                        <div><label class="block text-sm font-medium mb-1">Type of Family</label><select id="fam${i}_type" class="w-full border p-2 rounded bg-gray-50"><option value="">Select Type...</option>${familyTypes.map(t => `<option value="${t}">${t}</option>`).join('')}</select></div>
+                        <div><label class="block text-sm font-medium mb-1">Socioeconomic Status</label><select id="fam${i}_ses" class="w-full border p-2 rounded bg-gray-50"><option value="">Select Status...</option>${sesTypes.map(t => `<option value="${t}">${t}</option>`).join('')}</select></div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div>
+                            <div class="section-header">Age & Gender (Table 4)</div>
+                            <div class="grid grid-cols-3 gap-2 font-medium text-xs text-gray-500 uppercase tracking-wider mb-1"><div>Group</div><div class="text-center">M</div><div class="text-center">F</div></div>
+                            ${ageInputsHTML}
+
+                            <div class="section-header">NCD Summary (Table 5)</div>
+                            <div class="input-row"><span class="text-gray-600">HTN Screened:</span><input type="number" min="0" value="0" id="fam${i}_htn_scr"></div>
+                            <div class="input-row"><span class="text-gray-600">Raised BP:</span><input type="number" min="0" value="0" id="fam${i}_htn_rsd"></div>
+                            <div class="input-row"><span class="text-gray-600">Known HTN:</span><input type="number" min="0" value="0" id="fam${i}_htn_kno"></div>
+                            <hr class="my-1">
+                            <div class="input-row"><span class="text-gray-600">RBS Screened:</span><input type="number" min="0" value="0" id="fam${i}_rbs_scr"></div>
+                            <div class="input-row"><span class="text-gray-600">Deranged RBS:</span><input type="number" min="0" value="0" id="fam${i}_rbs_rsd"></div>
+                            <div class="input-row"><span class="text-gray-600">Known Diabetic:</span><input type="number" min="0" value="0" id="fam${i}_rbs_kno"></div>
+                        </div>
+
+                        <div>
+                            <div class="section-header">Blood Sugar (Table 9)</div>
+                            <div class="grid grid-cols-4 gap-1 font-medium text-[10px] text-gray-500 uppercase tracking-wider mb-1 text-center"><div class="text-left">Gender</div><div>141-160</div><div>>160</div><div>On Meds</div></div>
+                            <div class="grid grid-cols-4 gap-1 items-center text-xs mb-2"><div class="text-gray-600">Female</div><input type="number" min="0" value="0" id="fam${i}_rbs_f1" class="border p-1 rounded text-center"><input type="number" min="0" value="0" id="fam${i}_rbs_f2" class="border p-1 rounded text-center"><input type="number" min="0" value="0" id="fam${i}_rbs_f3" class="border p-1 rounded text-center"></div>
+                            <div class="grid grid-cols-4 gap-1 items-center text-xs"><div class="text-gray-600">Male</div><input type="number" min="0" value="0" id="fam${i}_rbs_m1" class="border p-1 rounded text-center"><input type="number" min="0" value="0" id="fam${i}_rbs_m2" class="border p-1 rounded text-center"><input type="number" min="0" value="0" id="fam${i}_rbs_m3" class="border p-1 rounded text-center"></div>
+
+                            <div class="section-header">Blood Pressure (Table 10)</div>
+                            <div class="grid grid-cols-4 gap-1 font-medium text-[10px] text-gray-500 uppercase tracking-wider mb-1 text-center"><div class="text-left">Gender</div><div>Mild</div><div>Mod/Sev</div><div>On Meds</div></div>
+                            <div class="grid grid-cols-4 gap-1 items-center text-xs mb-2"><div class="text-gray-600">Female</div><input type="number" min="0" value="0" id="fam${i}_bp_f1" class="border p-1 rounded text-center"><input type="number" min="0" value="0" id="fam${i}_bp_f2" class="border p-1 rounded text-center"><input type="number" min="0" value="0" id="fam${i}_bp_f3" class="border p-1 rounded text-center"></div>
+                            <div class="grid grid-cols-4 gap-1 items-center text-xs"><div class="text-gray-600">Male</div><input type="number" min="0" value="0" id="fam${i}_bp_m1" class="border p-1 rounded text-center"><input type="number" min="0" value="0" id="fam${i}_bp_m2" class="border p-1 rounded text-center"><input type="number" min="0" value="0" id="fam${i}_bp_m3" class="border p-1 rounded text-center"></div>
+                        </div>
+
+                        <div>
+                            <div class="section-header">Under-5 Malnutrition (Table 6)</div>
+                            <div class="input-row"><span class="text-gray-600">Stunted (Ht/Age):</span><input type="number" min="0" value="0" id="fam${i}_mal_stun"></div>
+                            <div class="input-row"><span class="text-gray-600">Wasted (Wt/Ht):</span><input type="number" min="0" value="0" id="fam${i}_mal_wast"></div>
+                            <div class="input-row"><span class="text-gray-600">Sev. Wasted:</span><input type="number" min="0" value="0" id="fam${i}_mal_sev"></div>
+                            <div class="input-row"><span class="text-gray-600">Underweight (Wt/Age):</span><input type="number" min="0" value="0" id="fam${i}_mal_und"></div>
+                            <div class="input-row"><span class="text-gray-600">Overweight:</span><input type="number" min="0" value="0" id="fam${i}_mal_ovr"></div>
+
+                            <div class="section-header">Anthro >=15 yrs (Table 7)</div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div class="input-row"><span class="text-gray-600">BMI F <18.5:</span><input type="number" min="0" value="0" id="fam${i}_bmi_f_low"></div>
+                                <div class="input-row"><span class="text-gray-600">BMI M <18.5:</span><input type="number" min="0" value="0" id="fam${i}_bmi_m_low"></div>
+                                <div class="input-row"><span class="text-gray-600">BMI F >=25:</span><input type="number" min="0" value="0" id="fam${i}_bmi_f_high"></div>
+                                <div class="input-row"><span class="text-gray-600">BMI M >=25:</span><input type="number" min="0" value="0" id="fam${i}_bmi_m_high"></div>
+                                <div class="input-row"><span class="text-gray-600">WHR F >=0.85:</span><input type="number" min="0" value="0" id="fam${i}_whr_f"></div>
+                                <div class="input-row"><span class="text-gray-600">WHR M >=0.90:</span><input type="number" min="0" value="0" id="fam${i}_whr_m"></div>
+                            </div>
+
+                            <div class="section-header">Anemia (Table 8)</div>
+                            <div class="input-row"><span class="text-gray-600">Child (6-59m) Hb <11:</span><input type="number" min="0" value="0" id="fam${i}_ane_c"></div>
+                            <div class="input-row"><span class="text-gray-600">F (Non-Preg) Hb <12:</span><input type="number" min="0" value="0" id="fam${i}_ane_fnp"></div>
+                            <div class="input-row"><span class="text-gray-600">F (Preg) Hb <11:</span><input type="number" min="0" value="0" id="fam${i}_ane_fp"></div>
+                            <div class="input-row"><span class="text-gray-600">Women Total Anemic:</span><input type="number" min="0" value="0" id="fam${i}_ane_ftot"></div>
+                            <div class="input-row"><span class="text-gray-600">Men Hb <13:</span><input type="number" min="0" value="0" id="fam${i}_ane_m"></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Handle Submission
+        document.getElementById("fapForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById("submitBtn");
+            btn.innerText = "Saving Data... Please Wait";
+            btn.disabled = true;
+            btn.classList.add("opacity-75");
+            
+            let payload = {
+                studentName: document.getElementById("studentName").value,
+                rollNumber: document.getElementById("rollNumber").value,
+                area: document.getElementById("area").value,
+                families: []
+            };
+
+            for (let i = 1; i <= 5; i++) {
+                let familyData = {
+                    familyType: document.getElementById(`fam${i}_type`).value,
+                    ses: document.getElementById(`fam${i}_ses`).value,
+                    demographics: {},
+                    ncd: {
+                        htnScreened: parseInt(document.getElementById(`fam${i}_htn_scr`).value)||0, raisedBp: parseInt(document.getElementById(`fam${i}_htn_rsd`).value)||0, knownHtn: parseInt(document.getElementById(`fam${i}_htn_kno`).value)||0,
+                        rbsScreened: parseInt(document.getElementById(`fam${i}_rbs_scr`).value)||0, derangedRbs: parseInt(document.getElementById(`fam${i}_rbs_rsd`).value)||0, knownDb: parseInt(document.getElementById(`fam${i}_rbs_kno`).value)||0
+                    },
+                    rbs: {
+                        f_mild: parseInt(document.getElementById(`fam${i}_rbs_f1`).value)||0, f_high: parseInt(document.getElementById(`fam${i}_rbs_f2`).value)||0, f_meds: parseInt(document.getElementById(`fam${i}_rbs_f3`).value)||0,
+                        m_mild: parseInt(document.getElementById(`fam${i}_rbs_m1`).value)||0, m_high: parseInt(document.getElementById(`fam${i}_rbs_m2`).value)||0, m_meds: parseInt(document.getElementById(`fam${i}_rbs_m3`).value)||0
+                    },
+                    bp: {
+                        f_mild: parseInt(document.getElementById(`fam${i}_bp_f1`).value)||0, f_high: parseInt(document.getElementById(`fam${i}_bp_f2`).value)||0, f_meds: parseInt(document.getElementById(`fam${i}_bp_f3`).value)||0,
+                        m_mild: parseInt(document.getElementById(`fam${i}_bp_m1`).value)||0, m_high: parseInt(document.getElementById(`fam${i}_bp_m2`).value)||0, m_meds: parseInt(document.getElementById(`fam${i}_bp_m3`).value)||0
+                    },
+                    malnutrition: {
+                        stunted: parseInt(document.getElementById(`fam${i}_mal_stun`).value)||0, wasted: parseInt(document.getElementById(`fam${i}_mal_wast`).value)||0, sevWasted: parseInt(document.getElementById(`fam${i}_mal_sev`).value)||0,
+                        underweight: parseInt(document.getElementById(`fam${i}_mal_und`).value)||0, overweight: parseInt(document.getElementById(`fam${i}_mal_ovr`).value)||0
+                    },
+                    anthro: {
+                        bmiF_low: parseInt(document.getElementById(`fam${i}_bmi_f_low`).value)||0, bmiM_low: parseInt(document.getElementById(`fam${i}_bmi_m_low`).value)||0, bmiF_high: parseInt(document.getElementById(`fam${i}_bmi_f_high`).value)||0,
+                        bmiM_high: parseInt(document.getElementById(`fam${i}_bmi_m_high`).value)||0, whrF: parseInt(document.getElementById(`fam${i}_whr_f`).value)||0, whrM: parseInt(document.getElementById(`fam${i}_whr_m`).value)||0
+                    },
+                    anemia: {
+                        child: parseInt(document.getElementById(`fam${i}_ane_c`).value)||0, f_nonpreg: parseInt(document.getElementById(`fam${i}_ane_fnp`).value)||0, f_preg: parseInt(document.getElementById(`fam${i}_ane_fp`).value)||0,
+                        f_total: parseInt(document.getElementById(`fam${i}_ane_ftot`).value)||0, m_adult: parseInt(document.getElementById(`fam${i}_ane_m`).value)||0
+                    }
+                };
+
+                ageGroups.forEach((group, index) => {
+                    familyData.demographics[group] = {
+                        male: parseInt(document.getElementById(`fam${i}_m_${index}`).value) || 0,
+                        female: parseInt(document.getElementById(`fam${i}_f_${index}`).value) || 0
+                    };
+                });
+                payload.families.push(familyData);
+            }
+
+            try {
+                await fetch(GOOGLE_SCRIPT_URL, {
+                    method: "POST",
+                    body: JSON.stringify(payload),
+                    headers: { "Content-Type": "text/plain;charset=utf-8" } 
+                });
+                alert("Success! Comprehensive data for all 5 families saved to Google Sheets.");
+                document.getElementById("fapForm").reset();
+            } catch (error) {
+                alert("Error saving data. Please check your internet connection.");
+                console.error(error);
+            } finally {
+                btn.innerText = "Submit Comprehensive Data for All 5 Families";
+                btn.disabled = false;
+                btn.classList.remove("opacity-75");
+            }
+        });
+    </script>
+</body>
+</html>
